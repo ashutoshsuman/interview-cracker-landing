@@ -2,6 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { track } from "../lib/analytics";
 
+const SAMPLE_JDS = {
+  frontend: "Frontend Engineer — Lumen Health, Bengaluru (Hybrid)\n\nWe're building the patient-facing side of a clinical records platform used by 40+ hospitals.\n\nWhat you'll do:\n- Own our React component library and design system.\n- Rebuild the appointment booking flow, currently our highest drop-off surface.\n- Improve Core Web Vitals across a 3M-user app — LCP is our worst metric.\n- Work directly with two designers in weekly critique.\n- Write integration tests for anything touching patient data.\n\nWhat we're looking for:\n- 2+ years with React and TypeScript in production.\n- Experience owning a design system, not just consuming one.\n- Comfort with performance profiling in Chrome DevTools.\n- You should be able to explain a trade-off you made under a deadline.",
+  product: "Product Manager — Finwell, Mumbai\n\nWe help 200,000 salaried Indians track and plan their money. You'll own the savings and goals product.\n\nWhat you'll do:\n- Own the roadmap for our goals feature — define what we build, in what order, and why.\n- Run discovery with users on 8-10 calls a month.\n- Define success metrics for every launch and report on them.\n- Work with a pod of 4 engineers and 1 designer.\n- Make the call on what we don't build.\n\nWhat we're looking for:\n- 3+ years in product, ideally consumer fintech.\n- You can show a decision you made against internal consensus and what the data said.\n- Comfort with SQL for your own analysis.\n- Clear written thinking — we run on docs, not meetings.",
+  data: "Data Analyst — Kirana Supply Co., Pune\n\nWe move inventory for 12,000 neighbourhood retail stores. Analytics is three people and you'd be the third.\n\nWhat you'll do:\n- Own demand forecasting reporting for the ops team.\n- Build and maintain dashboards in Metabase that ops actually uses daily.\n- Investigate stockout incidents and write up what happened.\n- Partner with the warehouse team to define what 'on-time' means — it's currently measured three different ways.\n\nWhat we're looking for:\n- 2+ years with SQL, including window functions.\n- Python for anything that doesn't fit in a query.\n- Ability to explain a number to someone who doesn't trust it.\n- Experience with messy operational data where the schema fought you.",
+} as const;
+
+const SAMPLE_PILLS: { key: keyof typeof SAMPLE_JDS; label: string }[] = [
+  { key: "frontend", label: "Frontend Engineer" },
+  { key: "product", label: "Product Manager" },
+  { key: "data", label: "Data Analyst" },
+];
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -233,6 +245,15 @@ type View = "setup" | "preparing" | "interview" | "reviewing" | "result";
 
 function Index() {
   const [view, setView] = useState<View>("setup");
+  const jdRef = useRef<HTMLTextAreaElement>(null);
+  const pickSample = (key: keyof typeof SAMPLE_JDS, label: string) => {
+    setJd(SAMPLE_JDS[key]);
+    track("sample_jd_used", { role: label });
+    requestAnimationFrame(() => {
+      jdRef.current?.focus();
+      jdRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
   const [jd, setJd] = useState("");
   const [questionIndex, setQuestionIndex] = useState(0);
   const [avatarState, setAvatarState] = useState<AvatarState>("thinking");
@@ -540,29 +561,62 @@ function Index() {
           <p className="mt-3 text-lg text-muted-foreground">
             Paste the job description. You'll be interviewed on what it actually asks for.
           </p>
+          <ul className="mt-5 flex flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-0 sm:divide-x sm:divide-border">
+            <li className="flex items-center gap-2 sm:pr-4">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
+              5 questions from your JD
+            </li>
+            <li className="flex items-center gap-2 sm:px-4">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 17v5" /></svg>
+              Answer by voice or typing
+            </li>
+            <li className="flex items-center gap-2 sm:pl-4">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+              A debrief quoting your own words
+            </li>
+          </ul>
           <label htmlFor="jd" className="sr-only">
             Job description
           </label>
           <textarea
+            ref={jdRef}
             id="jd"
             rows={12}
             value={jd}
             onChange={(e) => setJd(e.target.value)}
             placeholder="Paste the full job description here…"
-            className="mt-8 w-full rounded-xl border border-input bg-card p-4 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="mt-5 w-full rounded-xl border border-input bg-card p-4 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
+          {jd.trim().length > 0 && jd.trim().length < 100 && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Paste a bit more — we need the full job description to ask real questions.
+            </p>
+          )}
+          <div className="mt-4">
+            <p className="text-sm text-muted-foreground">No job description handy? Try one of these:</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SAMPLE_PILLS.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => pickSample(p.key, p.label)}
+                  className="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-[#DC2626] hover:text-foreground"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <button
-            disabled={jd.trim().length <= 100}
+            disabled={jd.trim().length < 100}
             onClick={startInterview}
             className="mt-6 rounded-xl bg-[#DC2626] px-6 py-4 text-lg font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
           >
             Start interview
           </button>
-          {jd.trim().length <= 100 && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {Math.max(0, 101 - jd.trim().length)} more characters needed.
-            </p>
-          )}
+          <p className="mt-3 text-center text-sm text-muted-foreground">
+            Takes about 8 minutes · No sign-up · Nothing is saved
+          </p>
         </main>
       )}
 
