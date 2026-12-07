@@ -554,23 +554,23 @@ function Index() {
       )}
 
       {view === "setup" && (
-        <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center px-6 py-16">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+        <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-start px-5 py-8 sm:justify-center sm:px-6 sm:py-16">
+          <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
             Practise the interview for this exact job.
           </h1>
-          <p className="mt-3 text-lg text-muted-foreground">
+          <p className="mt-2 text-base text-muted-foreground sm:mt-3 sm:text-lg">
             Paste the job description. You'll be interviewed on what it actually asks for.
           </p>
-          <ul className="mt-5 flex flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-0 sm:divide-x sm:divide-border">
-            <li className="flex items-center gap-2 sm:pr-4">
+          <ul className="mt-4 flex w-full flex-col gap-1 text-[13px] text-muted-foreground sm:mt-5 sm:flex-row sm:whitespace-nowrap sm:items-center sm:gap-0 sm:divide-x sm:divide-border">
+            <li className="flex items-center gap-2 sm:pr-3">
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
               5 questions from your JD
             </li>
-            <li className="flex items-center gap-2 sm:px-4">
+            <li className="flex items-center gap-2 sm:px-3">
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 17v5" /></svg>
               Answer by voice or typing
             </li>
-            <li className="flex items-center gap-2 sm:pl-4">
+            <li className="flex items-center gap-2 sm:pl-3">
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
               A debrief quoting your own words
             </li>
@@ -581,11 +581,11 @@ function Index() {
           <textarea
             ref={jdRef}
             id="jd"
-            rows={12}
+            rows={5}
             value={jd}
             onChange={(e) => setJd(e.target.value)}
             placeholder="Paste the full job description here…"
-            className="mt-5 w-full rounded-xl border border-input bg-card p-4 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="mt-4 min-h-[140px] h-[140px] w-full resize-y overflow-y-auto rounded-xl border border-input bg-card p-4 text-base sm:mt-5 leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
           {jd.trim().length > 0 && jd.trim().length < 100 && (
             <p className="mt-2 text-sm text-muted-foreground">
@@ -600,7 +600,7 @@ function Index() {
                   key={p.key}
                   type="button"
                   onClick={() => pickSample(p.key, p.label)}
-                  className="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-[#DC2626] hover:text-foreground"
+                  className="rounded-full border border-foreground/30 px-4 py-2 text-sm text-foreground/90 transition-colors hover:border-foreground/70 hover:bg-foreground/10 hover:text-foreground"
                 >
                   {p.label}
                 </button>
@@ -610,7 +610,7 @@ function Index() {
           <button
             disabled={jd.trim().length < 100}
             onClick={startInterview}
-            className="mt-6 rounded-xl bg-[#DC2626] px-6 py-4 text-lg font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-5 rounded-xl bg-[#DC2626] px-6 py-4 text-lg font-semibold text-white transition-opacity sm:mt-6 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Start interview
           </button>
