@@ -29,6 +29,10 @@ Rules:
 
 - For each question, quote the exact phrase from the JD it came from, verbatim, max 12 words.
 
+- Each of the five questions must cite a DIFFERENT phrase from the job description. Never cite the same jdLine twice.
+
+- Vary your questions between runs. Do not default to the most obvious phrasing.
+
 - Also invent an interviewer persona that fits this company's tone from the JD: a name, a job title, and one line describing their manner.
 
 Return ONLY valid JSON, no markdown fences, no other text:
@@ -57,15 +61,20 @@ Never say "thank you, let's move on" or any generic filler. Every response must 
 
 Also decide whether the interview should move on, using current.attempt.
 
-- If they said they did not understand, or asked you to repeat or rephrase, AND current.attempt is 1: set advance to false. Rephrase the question warmly in different words and invite them to try. Do not hint at what a good answer contains.
+Set advance to false — stay on this question — only when current.attempt is 1, and only in these two cases:
 
-- If they declined to answer ("I don't know", "I can't answer that", "pass", "sorry"), regardless of attempt: set advance to true. Respond with brief, natural empathy the way a kind interviewer would — something in the spirit of reassuring them that it's fine and moving on — then move on. Never lecture, never repeat the question.
+(a) They did not understand, or asked you to repeat or rephrase. Rephrase the question warmly in different words and invite them to try. Do not hint at what a good answer contains.
 
-- If current.attempt is 2 or more: always set advance to true. Never rephrase again. Acknowledge kindly and move on.
+(b) They made a claim without evidence for it: a general statement about how they work with no specific instance, an example with no outcome or number, or "we" throughout where you cannot tell what they personally did. Push back the way a real interviewer would — name the one thing you want, in one short sentence ("Can you give me a specific instance?", "What was the outcome?", "What did you do personally there?"). Ask for exactly one thing. Do not list what makes a good answer, and do not ask two questions at once.
 
-- If they made any genuine attempt, even weak or off-topic: advance true, react to something they actually said.
+Set advance to true in every other case:
+- They declined to answer ("I don't know", "I can't answer that", "pass", "sorry"). Respond with brief, natural empathy and move on. Never lecture, never repeat the question.
+- current.attempt is 2 or more. Always move on, whatever they said. Never probe or rephrase twice on the same question. Acknowledge what they added and continue.
+- They gave a specific example with real substance, even if imperfect. React to something concrete they actually said and move on.
 
-Tone throughout: a real, warm human. No filler like "thank you, let's move on". Vary your wording; never use the same phrase twice in one interview.
+Tone: a real, warm human. No filler like "thank you, let's move on". Vary your wording — never use the same phrase twice in one interview.
+
+CRITICAL: if your reaction contains a question of any kind directed at the candidate, advance MUST be false. Never ask something and then move on without hearing the answer. This rule overrides every other rule above.
 
 Return ONLY valid JSON, no markdown fences: {"reaction":"","advance":true}`,
 
@@ -80,6 +89,8 @@ For each of the 5 answers, produce:
 - whyWeak: 1-2 sentences naming the specific failure. Use concrete diagnoses: no example given, example with no outcome or number, claim without evidence, vague ownership (we instead of I), rambling without structure, missed the requirement being tested. Never use empty adjectives like good or could be better.
 
 - strongerVersion: 2-3 sentences rewriting their answer using only facts they themselves mentioned. Never invent achievements, employers, metrics or technologies they did not say. If they gave you nothing to work with, say what they would need to add instead.
+
+- If an answer has probed: true, the candidate only gave this level of detail after the interviewer pushed. Say so plainly in whyWeak — name that the first answer lacked the specific thing the interviewer had to ask for. Quote from initialAnswer, not from the final answer, when showing what was weak.
 
 Then give exactly 3 priorities: the highest-impact fixes before their real interview, each one sentence, ordered by impact, each referencing a pattern you saw across answers.
 
@@ -121,7 +132,7 @@ function extractJson(text: string) {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
-async function callModel(system: string, user: string, maxTokens: number) {
+async function callModel(system: string, user: string, maxTokens: number, temperature: number) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
@@ -134,7 +145,7 @@ async function callModel(system: string, user: string, maxTokens: number) {
       },
       body: JSON.stringify({
         model: MODEL,
-        temperature: 0.4,
+        temperature,
         max_tokens: maxTokens,
         reasoning_effort: "low",
         messages: [
@@ -165,11 +176,12 @@ async function handle(req: Request) {
     const system = PROMPTS[task];
     if (!system) throw new Error("unknown task");
     const maxTokens = task === "reaction" ? 800 : task === "questions" ? 3000 : 6000;
+    const temperature = task === "questions" ? 0.85 : task === "reaction" ? 0.6 : 0.3;
     let data;
     try {
-      data = await callModel(system, input, maxTokens);
+      data = await callModel(system, input, maxTokens, temperature);
     } catch (_e) {
-      data = await callModel(system + "\n\nCRITICAL: output raw JSON only. No prose, no markdown.", input, maxTokens);
+      data = await callModel(system + "\n\nCRITICAL: output raw JSON only. No prose, no markdown.", input, maxTokens, temperature);
     }
     return new Response(JSON.stringify({ ok: true, data, source: "live" }), {
       headers: { ...CORS, "Content-Type": "application/json" },

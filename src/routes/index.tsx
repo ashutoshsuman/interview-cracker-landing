@@ -258,7 +258,9 @@ function Index() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [avatarState, setAvatarState] = useState<AvatarState>("thinking");
   const [answer, setAnswer] = useState("");
-  const [answers, setAnswers] = useState<{ question: string; answer: string }[]>([]);
+  const [answers, setAnswers] = useState<
+    { question: string; answer: string; probed?: true; initialAnswer?: string; probeAsked?: string }[]
+  >([]);
   const [reaction, setReaction] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [persona, setPersona] = useState<Persona>(DEFAULT_PERSONA);
@@ -275,6 +277,7 @@ function Index() {
   });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const retryRef = useRef(0);
+  const probeRef = useRef<{ initialAnswer: string; probeAsked: string } | null>(null);
   const recognitionRef = useRef<any>(null);
   const speechBaseRef = useRef("");
   const speechUsedRef = useRef(false);
@@ -474,13 +477,27 @@ function Index() {
       if (data?.advance === false && retryRef.current < 1) {
         retryRef.current += 1;
         setRetryCount(retryRef.current);
+        probeRef.current = { initialAnswer: currentAnswer, probeAsked: text };
         setAnswer("");
         setAvatarState("listening");
         return;
       }
       retryRef.current = 0;
       setRetryCount(0);
-      const newAnswers = [...answers, { question: currentQuestion, answer: currentAnswer }];
+      const probe = probeRef.current;
+      probeRef.current = null;
+      const newAnswers = [
+        ...answers,
+        probe
+          ? {
+              question: currentQuestion,
+              answer: currentAnswer,
+              probed: true as const,
+              initialAnswer: probe.initialAnswer,
+              probeAsked: probe.probeAsked,
+            }
+          : { question: currentQuestion, answer: currentAnswer },
+      ];
       setAnswers(newAnswers);
       if (questionIndex + 1 >= questions.length) {
         setView("reviewing");
@@ -541,6 +558,7 @@ function Index() {
     setDebrief(HARDCODED_DEBRIEF);
     setDemo(false);
     retryRef.current = 0;
+    probeRef.current = null;
     setRetryCount(0);
     setView("setup");
   };
