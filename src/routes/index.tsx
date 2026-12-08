@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { track } from "../lib/analytics";
 
 const SAMPLE_JDS = {
@@ -722,25 +723,43 @@ function Index() {
                     Mic blocked — type your answer instead
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <button
-                    onClick={submitAnswer}
-                    disabled={busy || !answer.trim()}
-                    className="rounded-xl bg-[#DC2626] px-6 py-3 text-base font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Submit answer
-                  </button>
+                <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                   {speechSupported && (
                     <button
                       onClick={recording ? stopRecording : startRecording}
-                      className="inline-flex items-center gap-2 rounded-xl border border-input px-6 py-3 text-base text-foreground"
+                      className={cn(
+                        "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-6 py-3 text-base font-semibold transition-colors duration-300 sm:w-auto sm:order-2",
+                        answer.trim()
+                          ? "border-input text-foreground"
+                          : "border-[#DC2626] bg-[#DC2626] text-white sm:border-input sm:bg-transparent sm:text-foreground",
+                      )}
                     >
                       {recording && (
-                        <span className="rec-dot inline-block h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
+                        <span
+                          className={cn(
+                            "rec-dot inline-block h-2.5 w-2.5 rounded-full",
+                            answer.trim()
+                              ? "bg-[#DC2626]"
+                              : "bg-white sm:bg-[#DC2626]",
+                          )}
+                        />
                       )}
                       {recording ? "⏹ Stop" : "🎤 Speak your answer"}
                     </button>
                   )}
+                  <button
+                    onClick={submitAnswer}
+                    disabled={busy || !answer.trim()}
+                    className={cn(
+                      "min-h-[44px] w-full rounded-xl border px-6 py-3 text-base font-semibold transition-colors duration-300 sm:w-auto sm:order-1",
+                      answer.trim()
+                        ? "border-[#DC2626] bg-[#DC2626] text-white"
+                        : "border-input text-foreground sm:border-[#DC2626] sm:bg-[#DC2626] sm:text-white",
+                      "disabled:cursor-not-allowed disabled:opacity-40",
+                    )}
+                  >
+                    Submit answer
+                  </button>
                 </div>
               </div>
             )}
