@@ -284,6 +284,16 @@ function Index() {
   const speechFinalRef = useRef("");
   const speechInterimRef = useRef("");
   const speechUsedRef = useRef(false);
+  const speechCommittedRef = useRef(false);
+
+  // Commit any pending interim speech into the final transcript exactly once.
+  const commitSpeech = () => {
+    if (speechCommittedRef.current) return;
+    speechCommittedRef.current = true;
+    speechFinalRef.current += speechInterimRef.current;
+    speechInterimRef.current = "";
+    setAnswer(speechBaseRef.current + speechFinalRef.current);
+  };
   const interviewSourceRef = useRef<{ source: string; personaTitle: string } | null>(null);
   const debriefSourceRef = useRef<string>("live");
   const interviewStartedFiredRef = useRef(false);
@@ -301,7 +311,7 @@ function Index() {
       } catch {
         /* ignore */
       }
-      setAnswer(speechBaseRef.current + speechFinalRef.current);
+      commitSpeech();
     }
     speechInterimRef.current = "";
     setRecording(false);
@@ -324,9 +334,10 @@ function Index() {
     rec.lang = "en-IN";
     speechFinalRef.current = "";
     speechInterimRef.current = "";
+    speechCommittedRef.current = false;
     speechBaseRef.current = answer ? answer + (answer.endsWith(" ") ? "" : " ") : "";
     rec.onresult = (e: any) => {
-      if (recognitionRef.current !== rec) return;
+      if (recognitionRef.current !== rec || speechCommittedRef.current) return;
       let interimTranscript = "";
       for (let i = e.resultIndex ?? 0; i < e.results.length; i++) {
         const t = e.results[i][0]?.transcript ?? "";
@@ -348,10 +359,14 @@ function Index() {
         setMicDenied(true);
         track("voice_denied", { reason: "denied" });
       }
+      if (recognitionRef.current === rec) commitSpeech();
       stopRecording();
     };
     rec.onend = () => {
-      if (recognitionRef.current === rec) stopRecording();
+      if (recognitionRef.current === rec) {
+        commitSpeech();
+        stopRecording();
+      }
     };
     recognitionRef.current = rec;
     try {
