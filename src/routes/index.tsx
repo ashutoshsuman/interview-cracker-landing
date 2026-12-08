@@ -281,6 +281,7 @@ function Index() {
   const recognitionRef = useRef<any>(null);
   const speechBaseRef = useRef("");
   const speechFinalRef = useRef("");
+  const speechInterimRef = useRef("");
   const speechUsedRef = useRef(false);
   const interviewSourceRef = useRef<{ source: string; personaTitle: string } | null>(null);
   const debriefSourceRef = useRef<string>("live");
@@ -299,8 +300,9 @@ function Index() {
       } catch {
         /* ignore */
       }
+      setAnswer(speechBaseRef.current + speechFinalRef.current);
     }
-    speechFinalRef.current = "";
+    speechInterimRef.current = "";
     setRecording(false);
     setAvatarState("listening");
   };
@@ -320,17 +322,25 @@ function Index() {
     rec.interimResults = true;
     rec.lang = "en-IN";
     speechFinalRef.current = "";
+    speechInterimRef.current = "";
     speechBaseRef.current = answer ? answer + (answer.endsWith(" ") ? "" : " ") : "";
     rec.onresult = (e: any) => {
       if (recognitionRef.current !== rec) return;
-      let interim = "";
+      let interimTranscript = "";
       for (let i = e.resultIndex ?? 0; i < e.results.length; i++) {
         const t = e.results[i][0]?.transcript ?? "";
         if (e.results[i].isFinal) speechFinalRef.current += t;
-        else interim += t;
+        else interimTranscript += t;
       }
+      speechInterimRef.current = interimTranscript;
       speechUsedRef.current = true;
-      setAnswer(speechBaseRef.current + speechFinalRef.current + interim);
+      const nextAnswer = speechBaseRef.current + speechFinalRef.current + speechInterimRef.current;
+      setAnswer(nextAnswer);
+      if (nextAnswer.length > 4000) {
+        console.error("runaway transcript", { length: nextAnswer.length });
+        stopRecording();
+        setAnswer(nextAnswer);
+      }
     };
     rec.onerror = (e: any) => {
       if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
@@ -369,6 +379,7 @@ function Index() {
     stopRecording();
     speechBaseRef.current = "";
     speechFinalRef.current = "";
+    speechInterimRef.current = "";
     answerRef.current = "";
     setAnswer("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
