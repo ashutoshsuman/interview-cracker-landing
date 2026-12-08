@@ -280,6 +280,7 @@ function Index() {
   const probeRef = useRef<{ initialAnswer: string; probeAsked: string } | null>(null);
   const recognitionRef = useRef<any>(null);
   const speechBaseRef = useRef("");
+  const speechFinalRef = useRef("");
   const speechUsedRef = useRef(false);
   const interviewSourceRef = useRef<{ source: string; personaTitle: string } | null>(null);
   const debriefSourceRef = useRef<string>("live");
@@ -292,11 +293,14 @@ function Index() {
     if (rec) {
       try {
         rec.onend = null;
+        rec.onresult = null;
+        rec.onerror = null;
         rec.stop();
       } catch {
         /* ignore */
       }
     }
+    speechFinalRef.current = "";
     setRecording(false);
     setAvatarState("listening");
   };
@@ -315,14 +319,18 @@ function Index() {
     rec.continuous = true;
     rec.interimResults = true;
     rec.lang = "en-IN";
+    speechFinalRef.current = "";
     speechBaseRef.current = answer ? answer + (answer.endsWith(" ") ? "" : " ") : "";
     rec.onresult = (e: any) => {
-      let transcript = "";
-      for (let i = 0; i < e.results.length; i++) {
-        transcript += e.results[i][0]?.transcript ?? "";
+      if (recognitionRef.current !== rec) return;
+      let interim = "";
+      for (let i = e.resultIndex ?? 0; i < e.results.length; i++) {
+        const t = e.results[i][0]?.transcript ?? "";
+        if (e.results[i].isFinal) speechFinalRef.current += t;
+        else interim += t;
       }
       speechUsedRef.current = true;
-      setAnswer(speechBaseRef.current + transcript);
+      setAnswer(speechBaseRef.current + speechFinalRef.current + interim);
     };
     rec.onerror = (e: any) => {
       if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
@@ -348,6 +356,23 @@ function Index() {
   };
 
   const question = questions[questionIndex];
+
+  // Hard reset on every question change, with a stale-answer detector.
+  const answerRef = useRef(answer);
+  answerRef.current = answer;
+  useEffect(() => {
+    const stale = answerRef.current;
+    if (stale.length > 0) {
+      console.error("stale answer detected", { questionNumber: questionIndex + 1, length: stale.length });
+      track("stale_answer_detected", { question_number: questionIndex + 1 });
+    }
+    stopRecording();
+    speechBaseRef.current = "";
+    speechFinalRef.current = "";
+    answerRef.current = "";
+    setAnswer("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionIndex]);
 
   // Speak the question aloud whenever it appears.
   useEffect(() => {
